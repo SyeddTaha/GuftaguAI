@@ -1,35 +1,137 @@
 # Roman Urdu SRT Generator
 
-A local-first Windows app for generating Roman Urdu / Hinglish subtitles from uploaded videos.
+Roman Urdu SRT Generator is a local-first Windows app that turns uploaded videos into subtitle files in Roman Urdu / Hinglish.
 
-## Features
+This repository is Apex-only now. The app does not use Ollama or a rules-based converter anymore. It extracts audio locally, runs the cached Hugging Face Apex Whisper model, splits the transcription into subtitle-sized blocks, and exports a `.srt` file.
 
-- Upload a video file locally
-- Extract audio with FFmpeg
-- Transcribe speech with Faster Whisper
-- Convert Urdu and Hindi transcripts into natural Roman Urdu with Ollama
-- Generate a properly formatted `.srt` file
-- Download the final subtitle file from the browser
+## What It Does
+
+- Upload a video from your machine
+- Extract audio with the bundled FFmpeg binary
+- Transcribe speech locally with Apex Whisper
+- Split the generated text into smaller subtitle blocks
+- Download a properly formatted `.srt` file from the browser
 
 ## Requirements
 
 - Windows 11
 - Python 3.11 or newer
+- Internet access for the first install so the Apex model can be downloaded
 - Bundled FFmpeg in `ffmpeg/bin`
-- Ollama on PATH and running locally
-- Ollama model: `qwen3:4b`
 
-## Setup
+You do not need Ollama for this version.
 
-1. Run `install.bat`
-2. If the bundled FFmpeg files or Ollama are missing, restore them and rerun the installer
-3. Run `run.bat`
-4. Upload a video and click `Start Processing`
-5. Download the generated `.srt` file
+## Project Layout
+
+- `app.py` - Streamlit UI and the end-to-end processing flow
+- `audio_extractor.py` - Extracts mono 16 kHz WAV audio from uploaded video files
+- `apex_converter.py` - Loads the Apex Whisper model and turns audio into subtitle blocks
+- `srt_generator.py` - Converts subtitle blocks into `.srt` text
+- `install.bat` - One-click Windows installer
+- `run.bat` - Starts the Streamlit app
+- `ffmpeg/bin/ffmpeg.exe` and `ffmpeg/bin/ffprobe.exe` - Bundled FFmpeg binaries
+
+## Installation A-Z
+
+### Option 1: Recommended Windows setup
+
+1. Make sure Python 3.11+ is installed.
+2. Keep the bundled FFmpeg files in `ffmpeg/bin`.
+3. Double-click or run `install.bat`.
+4. The installer will:
+	- Create `.venv` if it does not exist
+	- Upgrade `pip`
+	- Install the Python dependencies
+	- Install CPU-only `torch`
+	- Verify the bundled FFmpeg binaries
+	- Download the Apex Whisper model into the Hugging Face cache
+5. After installation finishes, run `run.bat`.
+6. Open the local Streamlit page in your browser.
+
+### Option 2: Manual setup
+
+If you prefer to set things up yourself, run these commands from the project root:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('Oriserve/Whisper-Hindi2Hinglish-Apex')"
+```
+
+Then start the app with:
+
+```powershell
+.\run.bat
+```
+
+## How To Use The App
+
+1. Start the app with `run.bat`.
+2. Upload a video file.
+3. Set the number of words per subtitle block.
+	- Use smaller values like `2`, `3`, or `4` for shorter subtitle lines.
+4. Click `Start Processing`.
+5. Wait for the audio extraction and Apex Whisper transcription to finish.
+6. Preview the generated transcript and Roman Urdu subtitle text.
+7. Download the `.srt` file.
+
+## Output
+
+- Subtitle files are written to the `outputs` folder.
+- Output filenames follow the pattern:
+
+```text
+<video-name>_<timestamp>_apex_whisper.srt
+```
 
 ## Notes
 
-- The default Whisper model is `small`
-- Whisper runs on CPU with `int8` compute type to reduce memory use
-- Romanization is handled locally by Ollama using the `qwen3:4b` model
-- Generated subtitle files are written to the `outputs` folder
+- The app runs locally on your machine.
+- FFmpeg is bundled, so you do not need a system-wide FFmpeg installation.
+- The first Apex Whisper download is large, so installation can take several minutes.
+- Subtitle timing is approximate because the model output is split into word-based blocks for better readability.
+
+## Troubleshooting
+
+### The app says the model is missing
+
+Run the installer again or re-download the model with:
+
+```powershell
+.\.venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('Oriserve/Whisper-Hindi2Hinglish-Apex')"
+```
+
+### FFmpeg errors
+
+Make sure these files exist:
+
+- `ffmpeg/bin/ffmpeg.exe`
+- `ffmpeg/bin/ffprobe.exe`
+
+### The app does not start
+
+- Confirm `.venv` exists
+- Confirm `run.bat` is being launched from the project root
+- Check that no other process is locking the virtual environment executables
+
+### Slow processing
+
+- Reduce the words per subtitle block
+- Use shorter input videos while testing
+- Keep the app on CPU unless you later add GPU support
+
+## Publishing Checklist
+
+Before pushing this repository to GitHub, make sure:
+
+- `install.bat` and `run.bat` are present
+- The bundled FFmpeg binaries are included
+- Large generated folders like `outputs`, `temp`, `.venv`, and cache folders stay out of version control
+- The README reflects the current Apex-only workflow
+- You include a license file if you want the project to be reusable by others
+
+## License
+
+Add a license before public release if you plan to distribute the project.

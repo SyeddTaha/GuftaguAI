@@ -37,6 +37,10 @@ echo Installing Python dependencies...
 "%VENV_PY%" -m pip install -r requirements.txt
 if errorlevel 1 goto :install_failed
 
+echo Installing CPU-only PyTorch...
+"%VENV_PY%" -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+if errorlevel 1 goto :install_failed
+
 echo Verifying bundled FFmpeg...
 if not exist "%FFMPEG_EXE%" (
     echo Bundled FFmpeg was not found at ffmpeg\bin\ffmpeg.exe.
@@ -57,28 +61,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Verifying Ollama...
-where ollama >nul 2>&1
-if errorlevel 1 (
-    echo Ollama was not found on PATH. Install Ollama and add it to PATH, then rerun this installer.
-    pause
-    exit /b 1
-)
-
-echo Verifying Ollama service and model qwen3:4b...
-ollama list | findstr /i /c:"qwen3:4b" >nul 2>&1
-if errorlevel 1 (
-    echo The qwen3:4b model is missing. Attempting to pull it now...
-    ollama pull qwen3:4b
-    if errorlevel 1 (
-        echo Failed to pull qwen3:4b. Make sure the local Ollama service is running, then rerun this installer.
-        pause
-        exit /b 1
-    )
-)
-
-echo Pre-downloading the default Whisper model: small
-"%VENV_PY%" -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=2, num_workers=1)"
+echo Pre-downloading the Apex Whisper model...
+"%VENV_PY%" -c "from huggingface_hub import snapshot_download; snapshot_download('Oriserve/Whisper-Hindi2Hinglish-Apex')"
 if errorlevel 1 goto :install_failed
 
 echo.
