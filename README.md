@@ -40,18 +40,25 @@ You do not need Ollama for this version.
 
 ### Option 1: Recommended Windows setup
 
-1. Make sure Python 3.11+ is installed.
-2. Keep the bundled FFmpeg files in `ffmpeg/bin`.
-3. Double-click or run `install.bat`.
-4. The installer will:
+1. Clone or download the repository from GitHub.
+	```powershell
+	git clone https://github.com/SyeddTaha/GuftaguAI
+	cd GuftaguAI
+	```
+2. Make sure Python 3.11+ is installed.
+3. Keep the bundled FFmpeg files in `ffmpeg/bin`.
+4. Double-click or run `install.bat` from the project root.
+5. The installer will:
 	- Create `.venv` if it does not exist
 	- Upgrade `pip`
 	- Install the Python dependencies
 	- Install CPU-only `torch`
 	- Verify the bundled FFmpeg binaries
 	- Download the Apex Whisper model into the Hugging Face cache
-5. After installation finishes, run `run.bat`.
-6. Open the local Streamlit page in your browser.
+6. After installation finishes, run `run.bat`.
+7. Open the local Streamlit page in your browser.
+
+The first install is the slowest step because the Apex model must be downloaded once. After that, normal use stays local and offline-friendly.
 
 ### Option 2: Manual setup
 
@@ -133,6 +140,7 @@ Make sure these files exist:
 
 Before pushing this repository to GitHub, make sure:
 
+- the README says the app is installed by cloning the repo and running `install.bat`
 - `install.bat` and `run.bat` are present
 - The bundled FFmpeg binaries are included
 - Large generated folders like `outputs`, `temp`, `.venv`, and cache folders stay out of version control
@@ -141,6 +149,7 @@ Before pushing this repository to GitHub, make sure:
 
 ## Open Source Docs
 
+- [Copy-paste command guide](docs/COMMANDS.md)
 - [Architecture guide](docs/ARCHITECTURE.md)
 - [QA checklist](docs/QA.md)
 - [Publishing checklist](docs/PUBLISHING.md)

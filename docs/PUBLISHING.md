@@ -4,6 +4,7 @@ Use this checklist before publishing the repository on GitHub.
 
 ## Source Control
 
+- publish the repository as a clean GitHub clone that can be installed with `install.bat`
 - keep `.venv/`, `outputs/`, `temp/`, and cache folders out of version control
 - keep the bundled FFmpeg binaries committed if you want the app to run immediately after clone
 - make sure no generated SRT files are accidentally staged
@@ -11,6 +12,7 @@ Use this checklist before publishing the repository on GitHub.
 ## Documentation
 
 - `README.md` explains installation from zero
+- `docs/COMMANDS.md` explains the copy-paste setup and troubleshooting commands
 - `docs/ARCHITECTURE.md` explains the system design
 - `docs/QA.md` explains the current validation checks
 - `CONTRIBUTING.md` explains how to contribute
@@ -18,6 +20,7 @@ Use this checklist before publishing the repository on GitHub.
 
 ## Runtime Readiness
 
+- a new user can clone the repo, run `install.bat`, then run `run.bat` without extra setup steps
 - `install.bat` completes successfully on a clean Windows machine
 - `run.bat` starts the Streamlit app from `.venv`
 - Apex Whisper model download succeeds on first install
@@ -43,3 +46,10 @@ Before you publish, check that the repository description matches the current ap
 - Windows-focused
 - Apex Whisper transcription
 - generated Roman Urdu SRT output
+
+Also confirm the public-facing install path is simple:
+
+- clone the repository from GitHub
+- run `install.bat`
+- run `run.bat`
+- wait for the first Apex model download if the cache is empty
