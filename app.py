@@ -19,7 +19,7 @@ from config import (
 from srt_generator import generate_srt
 from apex_converter import DEFAULT_APEX_MODEL, transcribe_audio_with_apex
 from transcriber import SubtitleBlock
-from utils import ProcessingError, ensure_directory, safe_filename, setup_logging
+from utils import ProcessingError, UserFacingError, ensure_directory, safe_filename, setup_logging
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,6 @@ class ProcessingResult:
     whisper_model: str
     subtitle_blocks: list[SubtitleBlock]
     roman_blocks: list[SubtitleBlock]
-    transcript_text: str
     roman_text: str
     srt_text: str
     output_path: Path
@@ -103,8 +102,7 @@ def _run_pipeline(uploaded_file, words_per_block: int) -> ProcessingResult:
         output_path.write_text(srt_text, encoding="utf-8-sig")
         _append_log(f"SRT saved to {output_path}")
 
-        transcript_text = "\n".join(block.text for block in apex_blocks)
-        roman_preview_text = transcript_text
+        roman_preview_text = "\n".join(block.text for block in apex_blocks)
 
         return ProcessingResult(
             input_name=uploaded_file.name,
@@ -113,7 +111,6 @@ def _run_pipeline(uploaded_file, words_per_block: int) -> ProcessingResult:
             whisper_model=DEFAULT_APEX_MODEL,
             subtitle_blocks=apex_blocks,
             roman_blocks=apex_blocks,
-            transcript_text=transcript_text,
             roman_text=roman_preview_text,
             srt_text=srt_text,
             output_path=output_path,
@@ -197,14 +194,6 @@ def main() -> None:
     st.header("Results")
     result = st.session_state.last_result
     if result is not None:
-        st.subheader("Transcribed Script Preview")
-        st.text_area(
-            "Transcribed Script",
-            value=result.transcript_text,
-            height=220,
-            label_visibility="collapsed",
-        )
-
         st.subheader("Roman Urdu Preview")
         st.text_area(
             "Roman Urdu Preview",
@@ -222,7 +211,7 @@ def main() -> None:
         )
         st.caption(f"Mode: Apex Whisper | Saved locally at: {result.output_path}")
     else:
-        st.info("Process a video to see the transcribed script, Roman Urdu preview, and download button.")
+        st.info("Process a video to see the Roman Urdu preview and download button.")
 
 
 if __name__ == "__main__":

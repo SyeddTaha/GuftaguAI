@@ -4,6 +4,8 @@ Roman Urdu SRT Generator is a local-first Windows app that turns uploaded videos
 
 This repository is Apex-only now. The app does not use Ollama or a rules-based converter anymore. It extracts audio locally, runs the cached Hugging Face Apex Whisper model, splits the transcription into subtitle-sized blocks, and exports a `.srt` file.
 
+For the full system design, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## What It Does
 
 - Upload a video from your machine
@@ -74,7 +76,7 @@ Then start the app with:
 	- Use smaller values like `2`, `3`, or `4` for shorter subtitle lines.
 4. Click `Start Processing`.
 5. Wait for the audio extraction and Apex Whisper transcription to finish.
-6. Preview the generated transcript and Roman Urdu subtitle text.
+6. Preview the generated Roman Urdu subtitle text.
 7. Download the `.srt` file.
 
 ## Output
@@ -92,6 +94,7 @@ Then start the app with:
 - FFmpeg is bundled, so you do not need a system-wide FFmpeg installation.
 - The first Apex Whisper download is large, so installation can take several minutes.
 - Subtitle timing is approximate because the model output is split into word-based blocks for better readability.
+- Streamlit file watching is disabled to avoid noisy optional-import warnings from `transformers`.
 
 ## Troubleshooting
 
