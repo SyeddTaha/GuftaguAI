@@ -71,9 +71,14 @@ def transcribe_audio_with_apex(
 
     # local imports to avoid hard dependency at module import time
     from transformers import WhisperProcessor, WhisperForConditionalGeneration
+    from transformers.utils import logging as transformers_logging
+    from huggingface_hub import logging as hub_logging
     import wave
     import numpy as np
     import torch
+
+    transformers_logging.set_verbosity_error()
+    hub_logging.set_verbosity_error()
 
     if logger:
         logger.info(f"Loading Apex Whisper model: {model_name}")
@@ -115,9 +120,13 @@ def transcribe_audio_with_apex(
 
         # Whisper expects input_features in .generate
         input_features = _select_input_features(inputs)
+        attention_mask = inputs.get("attention_mask")
         try:
-            generated_ids = model.generate(input_features=input_features, max_length=1024)
-            text = processor.batch_decode(generated_ids, skip_special_tokens=True)[0]
+            generation_kwargs = {"input_features": input_features, "max_length": 1024}
+            if attention_mask is not None:
+                generation_kwargs["attention_mask"] = attention_mask
+            generated_ids = model.generate(**generation_kwargs)
+            text = processor.batch_decode(generated_ids, skip_special_tokens=True, clean_up_tokenization_spaces=False)[0]
             text = normalize_whitespace(text)
         except Exception as exc:
             raise DependencyError(f"Apex Whisper inference failed: {exc}") from exc

@@ -135,6 +135,16 @@ Before pushing this repository to GitHub, make sure:
 - The README reflects the current Apex-only workflow
 - You include a license file if you want the project to be reusable by others
 
+## Open Source Docs
+
+- [Architecture guide](docs/ARCHITECTURE.md)
+- [QA checklist](docs/QA.md)
+- [Publishing checklist](docs/PUBLISHING.md)
+- [Contributing guide](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [License](LICENSE)
+
 ## License
 
 Add a license before public release if you plan to distribute the project.
