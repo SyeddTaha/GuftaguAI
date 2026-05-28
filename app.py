@@ -23,6 +23,7 @@ from config import (
 )
 from srt_generator import generate_srt
 from subtitle_pipeline import convert_subtitle_blocks
+from apex_converter import DEFAULT_APEX_MODEL, transcribe_audio_with_apex
 from roman_converter import OllamaModelMissingError, OllamaTimeoutError, OllamaUnavailableError
 from transcriber import TranscriptionResult, SubtitleBlock, build_subtitle_blocks, transcribe_audio
 from utils import ProcessingError, UserFacingError, ensure_directory, safe_filename, setup_logging
@@ -94,6 +95,38 @@ def _run_pipeline(uploaded_file, whisper_model: str, conversion_mode: str) -> Pr
         extract_audio(input_video_path, audio_path, LOGGER)
         _append_log("Audio extraction completed.")
 
+        if conversion_mode == "apex_whisper":
+            _update_status("Transcribing speech with Apex Whisper...", 35)
+            apex_blocks = transcribe_audio_with_apex(
+                str(audio_path),
+                words_per_block=st.session_state.apex_words_per_block,
+                logger=LOGGER,
+            )
+            _append_log(f"Apex transcription completed with {len(apex_blocks)} segment(s).")
+
+            _update_status("Generating SRT file...", 90)
+            srt_text = generate_srt(apex_blocks)
+            output_name = f"{base_name}_{timestamp}_{conversion_mode}.srt"
+            output_path = OUTPUTS_DIR / output_name
+            output_path.write_text(srt_text, encoding="utf-8-sig")
+            _append_log(f"SRT saved to {output_path}")
+
+            transcript_text = "\n".join(block.text for block in apex_blocks)
+            roman_preview_text = transcript_text
+
+            return ProcessingResult(
+                input_name=uploaded_file.name,
+                conversion_mode=conversion_mode,
+                detected_language=None,
+                whisper_model=DEFAULT_APEX_MODEL,
+                subtitle_blocks=apex_blocks,
+                roman_blocks=apex_blocks,
+                transcript_text=transcript_text,
+                roman_text=roman_preview_text,
+                srt_text=srt_text,
+                output_path=output_path,
+            )
+
         _update_status("Transcribing speech with Faster Whisper...", 35)
         transcription: TranscriptionResult = transcribe_audio(audio_path, whisper_model, logger=LOGGER)
         _append_log(f"Transcription completed with {len(transcription.segments)} raw segment(s).")
@@ -160,6 +193,8 @@ def main() -> None:
         st.session_state.last_result = None
     if "conversion_mode" not in st.session_state:
         st.session_state.conversion_mode = DEFAULT_CONVERSION_MODE
+    if "apex_words_per_block" not in st.session_state:
+        st.session_state.apex_words_per_block = 4
 
     st.session_state.status_placeholder.info("Upload a video to begin.")
     st.session_state.log_placeholder.code("\n".join(st.session_state.live_logs))
@@ -176,8 +211,14 @@ def main() -> None:
         "Conversion mode",
         options=list(CONVERSION_MODE_OPTIONS),
         index=list(CONVERSION_MODE_OPTIONS).index(st.session_state.conversion_mode),
-        format_func=lambda value: "AI mode (Ollama)" if value == "ai" else "Rules mode (offline)",
-        help="Choose AI mode for Ollama-based conversion or rules mode for a fully offline converter.",
+        format_func=lambda value: (
+            "AI mode (Ollama)"
+            if value == "ai"
+            else "Rules mode (offline)"
+            if value == "rules"
+            else "Apex Whisper (audio)"
+        ),
+        help="Choose AI mode for Ollama-based conversion, rules mode for a fully offline converter, or Apex Whisper to transcribe audio directly.",
     )
     st.session_state.conversion_mode = conversion_mode
     whisper_model = st.selectbox(
@@ -188,8 +229,21 @@ def main() -> None:
     )
     if conversion_mode == "ai":
         st.caption("Language detection is automatic. AI mode uses the local qwen3:4b model.")
-    else:
+    elif conversion_mode == "rules":
         st.caption("Language detection is automatic. Rules mode runs fully offline.")
+    else:
+        st.caption("Apex Whisper mode transcribes audio directly using the cached local model.")
+
+    if conversion_mode == "apex_whisper":
+        apex_words_per_block = st.number_input(
+            "Words per subtitle block",
+            min_value=1,
+            max_value=12,
+            value=int(st.session_state.apex_words_per_block),
+            step=1,
+            help="Smaller values create shorter subtitle lines. Try 2 to 4 words per block.",
+        )
+        st.session_state.apex_words_per_block = int(apex_words_per_block)
 
     st.header("Processing")
     start_button = st.button(
@@ -227,9 +281,9 @@ def main() -> None:
     st.header("Results")
     result = st.session_state.last_result
     if result is not None:
-        st.subheader("Transcript Preview")
+        st.subheader("Transcribed Script Preview")
         st.text_area(
-            "Transcript Preview",
+            "Transcribed Script",
             value=result.transcript_text,
             height=220,
             label_visibility="collapsed",
@@ -252,7 +306,7 @@ def main() -> None:
         )
         st.caption(f"Mode: {result.conversion_mode} | Saved locally at: {result.output_path}")
     else:
-        st.info("Process a video to see the transcript preview, Roman Urdu preview, and download button.")
+        st.info("Process a video to see the transcribed script, Roman Urdu preview, and download button.")
 
 
 if __name__ == "__main__":
