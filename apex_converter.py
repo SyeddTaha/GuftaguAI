@@ -1,11 +1,21 @@
 from __future__ import annotations
 
-from typing import Iterable, List
+from dataclasses import dataclass
+from typing import Callable, Iterable, List
+import warnings
 
 from utils import DependencyError, normalize_whitespace
 from transcriber import SubtitleBlock
 
 DEFAULT_APEX_MODEL = "Oriserve/Whisper-Hindi2Hinglish-Apex"
+
+
+@dataclass(frozen=True)
+class ApexProgressEvent:
+    stage: str
+    current: int
+    total: int
+    message: str
 
 
 def _ensure_transformers_available() -> None:
@@ -59,6 +69,7 @@ def transcribe_audio_with_apex(
     chunk_seconds: int = 15,
     words_per_block: int = 4,
     logger=None,
+    progress_callback: Callable[[ApexProgressEvent], None] | None = None,
 ) -> List[SubtitleBlock]:
     """Transcribe a WAV file using the Apex Whisper model and return timestamped SubtitleBlock list.
 
@@ -79,13 +90,22 @@ def transcribe_audio_with_apex(
 
     transformers_logging.set_verbosity_error()
     hub_logging.set_verbosity_error()
+    warnings.filterwarnings("ignore", message=r"Using custom `forced_decoder_ids`.*")
+    warnings.filterwarnings("ignore", message=r"Transcription using a multilingual Whisper.*")
+    warnings.filterwarnings("ignore", message=r"The attention mask is not set and cannot be inferred from input.*")
+    warnings.filterwarnings("ignore", message=r"A custom logits processor of type.*")
 
     if logger:
         logger.info(f"Loading Apex Whisper model: {model_name}")
+    if progress_callback is not None:
+        progress_callback(ApexProgressEvent("loading_model", 0, 1, "Loading speech model..."))
 
     processor = WhisperProcessor.from_pretrained(model_name)
     model = WhisperForConditionalGeneration.from_pretrained(model_name, torch_dtype=torch.float32)
     model.eval()
+
+    if progress_callback is not None:
+        progress_callback(ApexProgressEvent("loading_model", 1, 1, "Speech model loaded."))
 
     # read wav
     with wave.open(wav_path, "rb") as wf:
@@ -99,7 +119,6 @@ def transcribe_audio_with_apex(
 
     audio = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
 
-    total_seconds = len(audio) / float(sr)
     blocks: List[SubtitleBlock] = []
 
     device = torch.device("cpu")
@@ -107,7 +126,12 @@ def transcribe_audio_with_apex(
 
     # chunk and transcribe
     step = int(chunk_seconds * sr)
+    total_chunks = max(1, (len(audio) + step - 1) // step)
+    if progress_callback is not None:
+        progress_callback(ApexProgressEvent("transcribing", 0, total_chunks, "Transcribing speech..."))
+
     for i in range(0, len(audio), step):
+        chunk_index = min(total_chunks, (i // step) + 1)
         start_sample = i
         end_sample = min(i + step, len(audio))
         chunk = audio[start_sample:end_sample]
@@ -121,6 +145,8 @@ def transcribe_audio_with_apex(
         # Whisper expects input_features in .generate
         input_features = _select_input_features(inputs)
         attention_mask = inputs.get("attention_mask")
+        if attention_mask is None:
+            attention_mask = torch.ones((input_features.shape[0], input_features.shape[-1]), dtype=torch.long, device=device)
         try:
             generation_kwargs = {"input_features": input_features, "max_length": 1024}
             if attention_mask is not None:
@@ -132,6 +158,19 @@ def transcribe_audio_with_apex(
             raise DependencyError(f"Apex Whisper inference failed: {exc}") from exc
 
         blocks.extend(_split_text_into_blocks(text, start_time, end_time, words_per_block))
+
+        if progress_callback is not None:
+            progress_callback(
+                ApexProgressEvent(
+                    "transcribing",
+                    chunk_index,
+                    total_chunks,
+                    f"Processing segment {chunk_index}/{total_chunks}...",
+                )
+            )
+
+    if progress_callback is not None:
+        progress_callback(ApexProgressEvent("transcribing", total_chunks, total_chunks, "Transcription complete."))
 
     return blocks
 
