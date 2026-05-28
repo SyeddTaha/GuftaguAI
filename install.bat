@@ -6,7 +6,7 @@ set "FFMPEG_EXE=%~dp0ffmpeg\bin\ffmpeg.exe"
 set "FFPROBE_EXE=%~dp0ffmpeg\bin\ffprobe.exe"
 
 echo ======================================
-echo Roman Urdu SRT Generator - Installer
+echo Guftagu AI - Installer
 echo ======================================
 echo.
 

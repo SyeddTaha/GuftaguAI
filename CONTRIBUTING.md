@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve Roman Urdu SRT Generator.
+Thanks for helping improve Guftagu AI.
 
 ## Project Goals
 

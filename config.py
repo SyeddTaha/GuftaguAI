@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-APP_TITLE = "Roman Urdu SRT Generator"
+APP_TITLE = "Guftagu AI"
 APP_DESCRIPTION = (
     "Generate Roman Urdu or Hinglish subtitles locally from Urdu, Hindi, and mixed speech."
 )

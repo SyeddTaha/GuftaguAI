@@ -1,14 +1,17 @@
-# Roman Urdu SRT Generator
+# Guftagu AI: Generate Hinglish Auto Caption Free & Unlimited
 
-Roman Urdu SRT Generator is a local-first Windows app that turns uploaded videos into subtitle files in Roman Urdu / Hinglish.
+Guftagu AI is a local-first Windows app for generating Hinglish auto captions and Roman Urdu subtitles from uploaded videos.
+It runs on your machine, uses bundled FFmpeg, and does not impose cloud transcription quotas or usage limits.
 
 This repository is Apex-only now. The app does not use Ollama or a rules-based converter anymore. It extracts audio locally, runs the cached Hugging Face Apex Whisper model, splits the transcription into subtitle-sized blocks, and exports a `.srt` file.
+
+If you are searching for a free and unlimited Hinglish auto caption generator for Windows, this project is designed for that exact workflow.
 
 For the full system design, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## What It Does
 
-- Upload a video from your machine
+- Generate Hinglish auto captions from local video files
 - Extract audio with the bundled FFmpeg binary
 - Transcribe speech locally with Apex Whisper
 - Split the generated text into smaller subtitle blocks
@@ -91,6 +94,7 @@ Then start the app with:
 ## Notes
 
 - The app runs locally on your machine.
+- It is free to use after setup and does not rely on usage-based transcription credits.
 - FFmpeg is bundled, so you do not need a system-wide FFmpeg installation.
 - The first Apex Whisper download is large, so installation can take several minutes.
 - Subtitle timing is approximate because the model output is split into word-based blocks for better readability.

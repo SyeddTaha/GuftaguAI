@@ -1,8 +1,11 @@
-# Captionify Architecture
+# Guftagu AI Architecture: Hinglish Auto Caption Generator
 
 ## Purpose
 
-Roman Urdu SRT Generator is a local-first Windows application that turns uploaded video files into subtitle files in Roman Urdu / Hinglish. The current project state is Apex-only: it extracts audio locally, runs the cached Hugging Face Apex Whisper model, breaks the transcription into smaller subtitle blocks, and exports a `.srt` file.
+Guftagu AI is a local-first Windows application for generating Hinglish auto captions and Roman Urdu subtitle files from uploaded video files.
+The current project state is Apex-only: it extracts audio locally, runs the cached Hugging Face Apex Whisper model, breaks the transcription into smaller subtitle blocks, and exports a `.srt` file.
+
+The design goal is simple: provide a free, unlimited, local captioning flow with no external transcription service in the normal runtime path.
 
 This document is written for maintainers and AI agents that need to understand the repository end to end.
 

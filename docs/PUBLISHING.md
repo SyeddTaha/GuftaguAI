@@ -27,6 +27,9 @@ Use this checklist before publishing the repository on GitHub.
 
 Suggested additions for a public repository:
 
+- repository description: Generate Hinglish Auto Caption Free & Unlimited with local Roman Urdu SRT export
+- repository title: Guftagu AI
+
 - a license file
 - issue templates
 - pull request template
